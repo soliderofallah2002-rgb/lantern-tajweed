@@ -1,0 +1,141 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+
+    // ---- staff ----
+    // Owner: named in config/site. Super admins: super == true. Other teachers reach only the classes listed on their own record.
+    function isTeacher() { return signedIn() && exists(/databases/$(db)/documents/teachers/$(request.auth.uid)); }
+    function staff() { return get(/databases/$(db)/documents/teachers/$(request.auth.uid)).data; }
+    function owner() { return get(/databases/$(db)/documents/config/site).data.owner; }
+    function isOwner() { return isTeacher() && owner() == request.auth.uid; }
+    function isSuper() { return isTeacher() && (staff().get('super', false) == true || owner() == request.auth.uid); }
+    function teaches(cid) { return isTeacher() && cid != '' && cid in staff().get('classes', []); }
+    function classOf(sid) { return get(/databases/$(db)/documents/students/$(sid)).data.get('cid', ''); }
+    function classAfter(sid) { return getAfter(/databases/$(db)/documents/students/$(sid)).data.get('cid', ''); }
+
+    // ---- students ----
+    function mySid() { return get(/databases/$(db)/documents/accounts/$(request.auth.uid)).data.sid; }
+    function me() { return get(/databases/$(db)/documents/students/$(mySid())).data; }
+    function isStudent() {                      // a student whose login is current and has not been paused
+      return signedIn() && exists(/databases/$(db)/documents/accounts/$(request.auth.uid))
+        && me().active == true && me().uid == request.auth.uid;
+    }
+
+    // The site's name and settings. Whoever completes the first-time setup becomes the owner; after that it is closed.
+    match /config/site {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid;
+      allow update: if isSuper() && (request.resource.data.owner == resource.data.owner
+        || (isOwner() && exists(/databases/$(db)/documents/teachers/$(request.resource.data.owner))));
+    }
+
+    match /teachers/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || isSuper();
+      allow list: if isSuper();
+      allow create: if isOwner() || (isSuper() && request.resource.data.get('super', false) == false)
+        || (signedIn() && request.auth.uid == uid
+          && !exists(/databases/$(db)/documents/config/site)
+          && getAfter(/databases/$(db)/documents/config/site).data.owner == uid);
+      // only the owner can make or remove a super admin
+      allow update: if isOwner() || (isSuper() && request.resource.data.get('super', false) == resource.data.get('super', false));
+      allow delete: if isTeacher() && owner() != uid
+        && (isOwner() || request.auth.uid == uid || (isSuper() && resource.data.get('super', false) == false));
+    }
+
+    match /classes/{cid} {
+      allow get: if isSuper() || teaches(cid) || (isStudent() && me().get('cid', '') == cid);
+      allow list, create, delete: if isSuper();
+      // the class's teacher chooses which lessons are released to it, their deadlines, and whether earlier rules are coloured in
+      allow update: if isSuper() || (teaches(cid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lessons', 'due', 'size', 'plain']));
+    }
+
+    // Username to current login. Needed before signing in, so one name at a time can be looked up, but never listed.
+    match /logins/{username} {
+      allow get: if true;
+      allow list, delete: if isSuper();
+      allow create: if isSuper() || teaches(classAfter(request.resource.data.sid));
+      allow update: if isSuper() || (resource.data.get('sid', '') == request.resource.data.sid && teaches(classOf(resource.data.sid)));
+    }
+
+    match /accounts/{uid} {
+      allow get: if (signedIn() && request.auth.uid == uid) || isSuper();
+      allow list, update: if isSuper();
+      allow create: if isSuper() || (teaches(classAfter(request.resource.data.sid))
+        && getAfter(/databases/$(db)/documents/students/$(request.resource.data.sid)).data.uid == uid);
+      allow delete: if isSuper() || teaches(classOf(resource.data.sid));
+    }
+
+    match /students/{sid} {
+      allow get: if (signedIn() && resource.data.uid == request.auth.uid) || isSuper() || teaches(resource.data.cid);
+      allow list: if isSuper() || teaches(resource.data.cid);
+      allow create: if isSuper() || teaches(request.resource.data.cid);
+      // a teacher can't move a student to another class; a super admin can
+      allow update: if isSuper() || (teaches(resource.data.cid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'uid', 'active', 'done']));
+      allow delete: if isSuper();
+    }
+
+    // Class totals for one lesson: who has sent it (by a meaningless id and a time, never a name) and the average score.
+    // A student can add only their own "sent", once.
+    match /boards/{id} {
+      allow read: if isSuper() || teaches(resource.data.cid) || (isStudent() && resource.data.cid == me().get('cid', '') && resource.data.cid != '');
+      allow create: if isSuper() || teaches(request.resource.data.cid)
+        || (isStudent() && request.resource.data.keys().hasOnly(['cid', 'lid', 'sent'])
+          && request.resource.data.cid == me().get('cid', '') && id == request.resource.data.cid + '_' + request.resource.data.lid
+          && request.resource.data.sent.keys().hasOnly([mySid()]) && request.resource.data.sent[mySid()] == request.time);
+      allow update: if isSuper() || (teaches(resource.data.cid) && request.resource.data.cid == resource.data.cid)
+        || (isStudent() && resource.data.cid == me().get('cid', '')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sent'])
+          && request.resource.data.sent.diff(resource.data.get('sent', {})).affectedKeys().hasOnly([mySid()])
+          && !(mySid() in resource.data.get('sent', {})) && request.resource.data.sent[mySid()] == request.time);
+      allow delete: if isSuper() || teaches(resource.data.cid);
+    }
+
+    match /lessons/{lid} {
+      allow read: if isTeacher() || isStudent();
+      allow write: if isSuper();
+    }
+
+    // a teacher's own ready-made responses
+    match /replies/{uid} {
+      allow read, write: if isTeacher() && request.auth.uid == uid;
+    }
+
+    // One recording of one example. Only the student's own teacher or a super admin can pass it or send it back.
+    match /recs/{id} {
+      function okRec() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['sid', 'cid', 'lid', 'ex', 'status', 'at', 'n', 'dur', 'pk', 'fb', 'prevFb'])
+          && d.sid == mySid() && id == d.sid + '_' + d.ex && d.cid == me().get('cid', '')
+          && d.lid is string && d.lid.size() < 4 && d.ex is string && d.ex.size() < 12
+          && d.status == 'waiting' && d.at == request.time
+          && d.n is int && d.dur is number && d.pk is list && d.pk.size() <= 64
+          && d.fb == [];
+      }
+      allow read: if isSuper() || teaches(resource.data.cid) || (isStudent() && resource.data.sid == mySid());
+      allow create: if isSuper() || (isStudent() && okRec() && request.resource.data.prevFb == [] && request.resource.data.n == 1);
+      allow update: if isSuper()
+        || (teaches(resource.data.cid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'fb', 'by', 'marked'])
+          && request.resource.data.status in ['waiting', 'passed', 'again'])
+        || (isStudent() && okRec()
+          && resource.data.sid == mySid() && resource.data.status in ['waiting', 'again']
+          && request.resource.data.n <= resource.data.n + 1
+          && request.resource.data.prevFb == (resource.data.status == 'again' ? resource.data.fb : resource.data.prevFb));
+      allow delete: if isSuper();
+    }
+
+    match /audio/{id} {
+      allow get: if isSuper() || (isStudent() && resource.data.sid == mySid())
+        || teaches(get(/databases/$(db)/documents/recs/$(id)).data.cid);
+      allow list, delete: if isSuper();
+      allow create, update: if isSuper() || (isStudent()
+        && request.resource.data.keys().hasOnly(['sid', 'mp3'])
+        && request.resource.data.sid == mySid()
+        && request.resource.data.mp3 is bytes && request.resource.data.mp3.size() < 900000
+        && getAfter(/databases/$(db)/documents/recs/$(id)).data.sid == mySid()
+        && getAfter(/databases/$(db)/documents/recs/$(id)).data.at == request.time);
+    }
+  }
+}
