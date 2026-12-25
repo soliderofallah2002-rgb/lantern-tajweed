@@ -76,10 +76,3 @@ main.teacher{margin:0 auto;border-radius:0}
 .phead~.send,.send{z-index:4}.phead~.send:not(.idle),.phead~.send:has(.btn){position:sticky}
 @media(max-width:520px){.send{gap:8px;padding:10px 12px}.send>span:first-child{flex-basis:100%}.send>.btn{flex:1 1 auto;padding-inline:12px;font-size:.93rem;min-height:44px}.bar{padding-inline:12px;gap:6px 10px}.brand{gap:8px;font-size:.98rem}#top .link{font-size:.9rem}}
 html{overflow-x:hidden;overflow-x:clip}   /* the band is as wide as the window, scrollbar included */
-/* the As-Suffa Tajweed logo is wide, and says the site's name itself */
-.hero .ayah .logo{height:auto;width:min(340px,78vw);margin:14px auto 22px}
-.band .ayah .logo{height:auto;width:min(250px,62vw);margin:8px auto 14px}
-.hero h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-.brand img{width:auto;height:50px}
-@media(min-width:900px){.hero .ayah .logo{width:380px;margin:0}.band .ayah .logo{width:280px;margin:6px 0}}
-@media(max-width:860px){.brand img{height:44px}}

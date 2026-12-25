@@ -201,26 +201,26 @@
   addEventListener('pointerdown', () => { pressing = true; }); addEventListener('pointerup', later); addEventListener('pointercancel', later);
   main.addEventListener('focusout', later);
   function header() {
-    const t = $('#top'); document.title = (site && site.name) || 'As-Suffa Tajweed';
+    const t = $('#top'); document.title = (site && site.name) || 'Lantern Academy Tajweed';
     if (!role) { t.innerHTML = ''; t.hidden = true; return; }
     t.hidden = false;
     const r = route()[0] || 'review', n = Object.keys(recs).length;
     const tab = (k, l) => `<a href="#/${k}"${r === k || (r === 'class' && k === 'students') ? ' aria-current="page"' : ''}>${l}</a>`;
-    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/as-suffa-tajweed-header.svg" alt="${esc(site.name)}"></a>${role === 'teacher' ? `<nav>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
+    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/emblem.png" alt="" width="93" height="160">${esc(site.name)}</a>${role === 'teacher' ? `<nav>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
   }
 
-  const LOGO = '<img class="logo" src="img/as-suffa-tajweed-light.svg" alt="As-Suffa Tajweed">';
+  const LOGO = '<img class="logo" src="img/logo.png" alt="Lantern Academy" width="461" height="640">';
   const ayah = () => `<figure class="ayah">${LOGO}<div role="img" lang="ar" dir="rtl" aria-label="${BANNER.text}">${BANNER.svg}</div><figcaption>${BANNER.meaning} <span>${BANNER.ref}</span></figcaption></figure>`;
 
   // ---------- signing in ----------
   let gate = 'load', gateMsg = '';
   function welcome() {
     if (gate === 'load') return '<p class="quiet pad">Loading…</p>';
-    const hero = `<div class="hero">${ayah()}<h1>${esc(site ? site.name : 'As-Suffa Tajweed')}</h1>`;
+    const hero = `<div class="hero">${ayah()}<h1>${esc(site ? site.name : 'Lantern Academy Tajweed')}</h1>`;
     if (gate === 'demo') return hero + `<p>Learn a rule, recite the examples, and send your best recordings to your teacher.</p></div>
       <div class="panel"><h2>Try it out</h2><p>This copy isn’t connected to Firebase yet, so it runs as a demo in this browser only.</p><div class="row"><button class="btn main" data-act="demoStudent">Enter as a student</button><button class="btn soft" data-act="demoTeacher">Enter as a class teacher</button><button class="btn soft" data-act="demoOwner">Enter as the owner</button></div></div>`;
     if (gate === 'setup') return hero + `<p>First-time setup. This happens once: whoever fills this in becomes the site’s owner.</p></div>
-      <form class="panel" data-form="setup"><h2>Set up the site</h2><label>Name of the site<input name="site" required maxlength="60" value="As-Suffa Tajweed"></label><label>Your name, as students will see it<input name="name" required maxlength="60" autocomplete="name"></label><label>Your email<input name="email" type="email" required autocomplete="username"></label><label>Choose a password<input name="pw" type="password" required minlength="8" autocomplete="new-password"></label><p class="err">${esc(gateMsg)}</p><button class="btn main">Create my teacher account</button></form>`;
+      <form class="panel" data-form="setup"><h2>Set up the site</h2><label>Name of the site<input name="site" required maxlength="60" value="Lantern Academy Tajweed"></label><label>Your name, as students will see it<input name="name" required maxlength="60" autocomplete="name"></label><label>Your email<input name="email" type="email" required autocomplete="username"></label><label>Choose a password<input name="pw" type="password" required minlength="8" autocomplete="new-password"></label><p class="err">${esc(gateMsg)}</p><button class="btn main">Create my teacher account</button></form>`;
     if (gate === 'error') return hero + `</div><div class="panel"><h2>The site can’t reach its database</h2><p>${esc(gateMsg)}</p><button class="btn main" data-act="reload">Try again</button></div>`;
     if (gate === 'noaccess') return hero + `</div><div class="panel"><h2>This login is switched off</h2><p>Students: ask your teacher to turn it back on or give you a new password. Teachers: ask a super admin.</p><button class="btn main" data-act="out">Sign out</button></div>`;
     return hero + `<p>Learn a rule, recite the examples, and send your best recordings to your teacher.</p></div>
@@ -233,7 +233,7 @@
     $('#toast').className = '';
     offs.forEach(f => f()); offs = []; untrack(); recs = {}; drafts = {}; conf = {}; students = []; marks = {}; classes = []; boards = {}; own = {}; view = 'all'; picked.clear(); teachers = null; slips = null; stuRecs = null; Object.keys(cmp).forEach(k => delete cmp[k]); role = null; me = null; loaded = false; user = u; REC.stop(true); PLAY.stop();
     if (settingUp) return;
-    try { site = await DB.get('config/site'); if (stale()) return; if (site && site.name === 'Lantern Academy Tajweed') site.name = 'As-Suffa Tajweed'; } catch (e) { if (stale()) return; gate = 'error'; gateMsg = why(e); return draw(); }
+    try { site = await DB.get('config/site'); if (stale()) return; } catch (e) { if (stale()) return; gate = 'error'; gateMsg = why(e); return draw(); }
     if (DB.demo && !site) { await seed(); site = await DB.get('config/site'); }
     if (DB.demo && !await DB.get('teachers/demo-teacher2')) await seedClass();
     if (!site) { gate = 'setup'; return draw(); }
@@ -544,7 +544,7 @@
 
   // ---------- demo ----------
   async function seed() {
-    await DB.commit([{ set: 'config/site', data: { name: 'As-Suffa Tajweed', owner: 'demo-teacher' } }, { set: 'teachers/demo-teacher', data: { name: 'Owner', email: 'owner@example.com', super: true } },
+    await DB.commit([{ set: 'config/site', data: { name: 'Lantern Academy Tajweed', owner: 'demo-teacher' } }, { set: 'teachers/demo-teacher', data: { name: 'Owner', email: 'owner@example.com', super: true } },
       { set: 'students/demostudent1', data: { name: 'Example Student', cid: 'democlass1', username: 'example', uid: 'demo-student', active: true, done: [] } }, { set: 'accounts/demo-student', data: { sid: 'demostudent1' } }, { set: 'logins/example', data: { email: 'x' } }]);
   }
 
