@@ -186,9 +186,15 @@
     main.className = role || 'out';
     if (h !== last || !soft) {
       const typed = soft ? [...main.querySelectorAll('form[data-form] [name], textarea[name]')].filter(x => x.type !== 'hidden' && (x.tagName === 'SELECT' ? x.selectedIndex > 0 : x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)).map(x => [x.closest('form') && x.closest('form').dataset.form, x.name, x.type === 'checkbox' ? x.checked : x.value]) : [];
-      main.innerHTML = h; last = h;
+      main.innerHTML = h; last = h; pageHead();
       for (const [f, n, v] of typed) { const x = main.querySelector(`form[data-form="${f}"] [name="${n}"]`); if (x) { if (x.type === 'checkbox') x.checked = v; else if (x.tagName !== 'SELECT' || [...x.options].some(o => o.value === v)) x.value = v; } }   // an update must never wipe what someone is typing
     }
+  }
+  function pageHead() {                                       // the page's title, and what belongs with it, sit on the coloured band
+    if (!role || main.querySelector('.phead,.band')) return;
+    const top = [...main.children].filter((x, i) => !(i === 0 && x.matches('.slips'))), n = top.findIndex(x => !x.matches('.back,h1,.lead,.arh,.picker')), mv = n < 0 ? top : top.slice(0, n);
+    if (!mv.some(x => x.matches('h1'))) return;
+    const d = document.createElement('div'); d.className = 'phead'; d.append(...mv); main.prepend(d);
   }
   let pressing = false;                                       // a redraw waits until a press or some typing is finished
   const later = () => setTimeout(() => { pressing = false; if (user && role) draw(true); }, 120);
@@ -306,7 +312,7 @@
         ${d || r ? `<div class="take"><button class="btn icon" data-play="${d ? 'd' : 'r'}:${x}" aria-label="Play my recording">${I.play}</button>${wave((d ? 'd:' : 'r:') + x, (d || r).pk)}<span class="hint">${(d || r).dur}s</span></div>` : ''}
         <div class="row">${husary(e, 'Listen to al-Husary', !d && !r)}${st === 'passed' ? '' : `<button class="btn ${st === '' || st === 'again' ? 'rec' : 'soft'}" data-rec="${x}">${I.mic}<span>${st === '' ? 'Record' : 'Record again'}</span></button>`}</div></li>`;
     };
-    return `<p class="back"><a href="#/">All lessons</a></p><article class="rule"><p class="arh" lang="ar" dir="rtl">${l.ar}</p><h1>${name(l)}</h1>${l.x.map(p => `<p>${p}</p>`).join('')}</article>
+    return `<div class="phead"><p class="back"><a href="#/">All lessons</a></p><h1>${name(l)}</h1><p class="arh" lang="ar" dir="rtl">${l.ar}</p></div><article class="rule">${l.x.map(p => `<p>${p}</p>`).join('')}</article>
       <div class="stats">${dueOf(me.cid, id) ? `<div${isLate(me.cid, id) && !t.done ? ' class="late"' : ''}><b>${dueText(dueOf(me.cid, id))}</b><span>${isLate(me.cid, id) ? 'You can still send it, marked as late' : 'Deadline'}</span></div>` : ''}<div><b>${share(me.cid, id)}%</b><span>of your class have submitted</span></div><div><b>${(board1(me.cid, id).marked || 0) >= 3 ? board1(me.cid, id).avg + '%' : '–'}</b><span>${(board1(me.cid, id).marked || 0) >= 3 ? 'class average score' : 'class average, shown once 3 students are marked'}</span></div>${score(id, recs) !== null ? `<div><b>${score(id, recs)}%</b><span>your score</span></div>` : ''}</div>
       <p class="hint">Score: 100% for a recording passed first time, 80% the second time, 60% the third, then 50%.</p>
       <h2>Recite and record</h2><p class="lead">Listen to al-Husary and follow each word as it lights up. Then record yourself and match his wave, as many times as you like. When you’re happy, press Send. This lesson’s rule is in <b class="c0">green</b>; rules from earlier lessons have their own colours.</p>${earlierSwitch(id)}<ol class="cards">${need.map(card).join('')}</ol>
@@ -358,12 +364,13 @@
   function reviewPage(sid, lid) {
     if (!isSuper() && !classes.length) return noClass();
     const B = bundles(), direct = sid && bundles(true).find(b => b.k === sid + '/' + lid); if (direct && !B.some(b => b.k === direct.k)) B.unshift(direct);
-    if (!B.length) return `${picker()}<div class="empty"><h1>Nothing to listen to</h1><p>${students.length ? 'Recordings appear here as soon as a student sends them.' : 'Start by adding your students. Each one gets a username and password.'}</p>${students.length ? '' : '<a class="btn main" href="#/students">Add students</a>'}</div>`;
+    if (!B.length) return `<div class="phead"><h1>Review</h1>${picker()}</div><div class="empty"><h1>Nothing to listen to</h1><p>${students.length ? 'Recordings appear here as soon as a student sends them.' : 'Start by adding your students. Each one gets a username and password.'}</p>${students.length ? '' : '<a class="btn main" href="#/students">Add students</a>'}</div>`;
     const cur = B.find(b => b.k === sid + '/' + lid) || (sid ? null : innerWidth > 860 ? B[0] : null);
-    const side = `<aside class="queue${cur ? ' has' : ''}">${picker()}<h1>Waiting for you</h1><ol>${B.map(b => `<li><a href="#/review/${b.k}"${cur && b.k === cur.k ? ' aria-current="true"' : ''}><b>${esc(stu(b.sid).name)}</b>${classes.length > 1 ? `<small>${esc(className(stu(b.sid).cid))}</small>` : ''}<span>${name(byId[b.lid])}</span><small>${plural(b.list.length, 'recording')}, ${ago(b.at)}</small></a></li>`).join('')}</ol></aside>`;
-    if (!cur) return `<div class="desk">${side}<section>${sid ? '<p class="pad">That set is finished. Choose another.</p>' : ''}</section></div>`;
+    const side = `<aside class="queue${cur ? ' has' : ''}"><h2>Waiting for you</h2><ol>${B.map(b => `<li><a href="#/review/${b.k}"${cur && b.k === cur.k ? ' aria-current="true"' : ''}><b>${esc(stu(b.sid).name)}</b>${classes.length > 1 ? `<small>${esc(className(stu(b.sid).cid))}</small>` : ''}<span>${name(byId[b.lid])}</span><small>${plural(b.list.length, 'recording')}, ${ago(b.at)}</small></a></li>`).join('')}</ol></aside>`;
+    const top = `<div class="phead${cur ? ' cur' : ''}"><h1>Review</h1>${picker()}</div>`;
+    if (!cur) return top + `<div class="desk">${side}<section>${sid ? '<p class="pad">That set is finished. Choose another.</p>' : ''}</section></div>`;
     const l = byId[cur.lid], ord = l.e.map(e => e.id), list = cur.list.sort((a, b) => ord.indexOf(a.ex) - ord.indexOf(b.ex)), n = list.filter(r => ready(r.id)).length;
-    return `<div class="desk">${side}<section><p class="back only-small"><a href="#/review">All waiting</a></p><h1>${esc(stu(cur.sid).name)}</h1><p class="lead">${classes.length > 1 ? esc(className(stu(cur.sid).cid)) + ', ' : ''}${name(l)} <span lang="ar" dir="rtl" class="ar">${l.ar}</span></p>
+    return top + `<div class="desk">${side}<section><p class="back only-small"><a href="#/review">All waiting</a></p><h2 class="who-now">${esc(stu(cur.sid).name)}</h2><p class="lead">${classes.length > 1 ? esc(className(stu(cur.sid).cid)) + ', ' : ''}${name(l)} <span lang="ar" dir="rtl" class="ar">${l.ar}</span></p>
       ${earlierSwitch(cur.lid)}
       <ol class="cards">${list.map(r => markCard(r)).join('')}</ol>
       <div class="send${n ? '' : ' idle'}"><span>${n} of ${list.length} marked</span><button class="btn soft" data-act="passAll" data-k="${cur.k}">Pass all unmarked</button><button class="btn main" data-act="sendMarks" data-k="${cur.k}"${n ? '' : ' disabled'}>Send ${plural(n, 'result')}</button></div></section></div>`;
