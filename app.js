@@ -206,10 +206,10 @@
     t.hidden = false;
     const r = route()[0] || 'review', n = Object.keys(recs).length;
     const tab = (k, l) => `<a href="#/${k}"${r === k || (r === 'class' && k === 'students') ? ' aria-current="page"' : ''}>${l}</a>`;
-    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/as-suffa-tajweed-header.svg?v=2" alt="${esc(site.name)}"></a>${role === 'teacher' ? `<nav>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
+    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/as-suffa-tajweed-header.svg" alt="${esc(site.name)}"></a>${role === 'teacher' ? `<nav>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
   }
 
-  const LOGO = '<img class="logo" src="img/as-suffa-tajweed-light.svg?v=2" alt="As-Suffa Tajweed">';
+  const LOGO = '<img class="logo" src="img/as-suffa-tajweed-light.svg" alt="As-Suffa Tajweed">';
   const ayah = () => `<figure class="ayah">${LOGO}<div role="img" lang="ar" dir="rtl" aria-label="${BANNER.text}">${BANNER.svg}</div><figcaption>${BANNER.meaning} <span>${BANNER.ref}</span></figcaption></figure>`;
 
   // ---------- signing in ----------
