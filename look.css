@@ -75,3 +75,4 @@ main.teacher{margin:0 auto;border-radius:0}
 @media(max-width:400px){nav{padding-inline:4px}nav a{padding-inline:4px;font-size:.86rem}}
 .phead~.send,.send{z-index:4}.phead~.send:not(.idle),.phead~.send:has(.btn){position:sticky}
 @media(max-width:520px){.send{gap:8px;padding:10px 12px}.send>span:first-child{flex-basis:100%}.send>.btn{flex:1 1 auto;padding-inline:12px;font-size:.93rem;min-height:44px}.bar{padding-inline:12px;gap:6px 10px}.brand{gap:8px;font-size:.98rem}#top .link{font-size:.9rem}}
+html{overflow-x:hidden;overflow-x:clip}   /* the band is as wide as the window, scrollbar included */
