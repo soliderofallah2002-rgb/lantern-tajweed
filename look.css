@@ -76,3 +76,9 @@ main.teacher{margin:0 auto;border-radius:0}
 .phead~.send,.send{z-index:4}.phead~.send:not(.idle),.phead~.send:has(.btn){position:sticky}
 @media(max-width:520px){.send{gap:8px;padding:10px 12px}.send>span:first-child{flex-basis:100%}.send>.btn{flex:1 1 auto;padding-inline:12px;font-size:.93rem;min-height:44px}.bar{padding-inline:12px;gap:6px 10px}.brand{gap:8px;font-size:.98rem}#top .link{font-size:.9rem}}
 html{overflow-x:hidden;overflow-x:clip}   /* the band is as wide as the window, scrollbar included */
+/* the teacher's home page */
+.next.home{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:center;padding:26px 28px}.next.home>div{flex:1 1 280px}.next.home h1{margin:.1em 0 .35em}.next.home .btn{margin-top:4px}
+.waiting{flex:1 1 320px}.waiting li+li{border-top:1px solid var(--line)}.waiting a{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:10px 12px;border-radius:12px;color:inherit;text-decoration:none}.waiting a:hover{background:var(--lapis2)}.waiting span{grid-row:2;color:var(--soft);font-size:.95rem}.waiting small{grid-area:1/2/3/3;align-self:center;text-align:right;color:var(--soft);font-size:.9rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}.tiles .panel{margin:0}.tiles h3{margin:0;font-size:1.15rem;font-weight:600}.tiles h3 .link{font-weight:600;text-align:left;overflow-wrap:anywhere}.tiles .btn{margin-top:12px}
+.now-on{display:block;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--ground);color:inherit;text-decoration:none}.now-on:hover{background:var(--lapis2)}.now-on b,.now-on small{display:block}.now-on b{font-weight:600}.now-on small{color:var(--soft);font-size:.9rem}.now-on .prog{display:block;margin:8px 0 6px;background:#d3dfef}.now-on .prog i{background:var(--gold)}
+@media(max-width:520px){.next.home{padding:20px 16px}}

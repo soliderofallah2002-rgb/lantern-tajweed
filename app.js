@@ -168,6 +168,8 @@
   const route = () => location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const go = h => { if (location.hash === h) draw(); else location.hash = h; };
   let here = location.hash, came = '';
+  const homeFirst = () => { if (location.hash === '#/review') { window.history.replaceState(null, '', '#/'); here = '#/'; } };   // opening the site or signing in starts at Home; refreshing Review stays there
+  if (((performance.getEntriesByType('navigation')[0] || {}).type || 'navigate') !== 'reload') homeFirst();
   addEventListener('hashchange', () => { came = here; here = location.hash; if (route()[0] !== 'class') untrack(); REC.stop(true); PLAY.stop(); history = null; draw(); scrollTo(0, 0); });
   let last = '', loaded = false;
   function draw(soft) {                                       // soft: new data arrived, so don't disturb someone recording or typing
@@ -182,7 +184,8 @@
     else if (r[0] === 'class') h = trackPage(r[1], r[2]);
     else if (r[0] === 'lessons') h = byId[r[1]] ? lessonEdit(r[1]) : lessonsPage();
     else if ((r[0] === 'admin' || r[0] === 'settings') && isSuper()) h = adminPage();
-    else h = reviewPage(r[1], r[2]);
+    else if (r[0] === 'review') h = reviewPage(r[1], r[2]);
+    else h = teacherHome();
     main.className = role || 'out';
     if (h !== last || !soft) {
       const typed = soft ? [...main.querySelectorAll('form[data-form] [name], textarea[name]')].filter(x => x.type !== 'hidden' && (x.tagName === 'SELECT' ? x.selectedIndex > 0 : x.type === 'checkbox' ? x.checked !== x.defaultChecked : x.value !== x.defaultValue)).map(x => [x.closest('form') && x.closest('form').dataset.form, x.name, x.type === 'checkbox' ? x.checked : x.value]) : [];
@@ -204,9 +207,9 @@
     const t = $('#top'); document.title = (site && site.name) || 'Lantern Academy Tajweed';
     if (!role) { t.innerHTML = ''; t.hidden = true; return; }
     t.hidden = false;
-    const r = route()[0] || 'review', n = Object.keys(recs).length;
+    const r = route()[0] || 'home', n = Object.keys(recs).length;
     const tab = (k, l) => `<a href="#/${k}"${r === k || (r === 'class' && k === 'students') ? ' aria-current="page"' : ''}>${l}</a>`;
-    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/emblem.png" alt="" width="93" height="160">${esc(site.name)}</a>${role === 'teacher' ? `<nav>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
+    t.innerHTML = `<div class="bar"><a class="brand" href="#/"><img src="img/emblem.png" alt="" width="93" height="160">${esc(site.name)}</a>${role === 'teacher' ? `<nav><a href="#/"${r === 'home' ? ' aria-current="page"' : ''}>Home</a>${tab('review', 'Review' + (n ? ` <b class="count">${n}</b>` : ''))}${tab('students', isSuper() ? 'Classes' : (me.classes || []).length > 1 ? 'My classes' : 'My class')}${tab('lessons', 'Lessons')}${isSuper() ? tab('admin', 'Super admin') : ''}</nav>` : ''}<span class="who">${esc(me.name)}</span><button class="link" data-act="out">Sign out</button></div>${DB.demo ? `<p class="demo">Demo, saved only in this browser. View as: ${[['demo-student', 'student'], ['demo-teacher2', 'class teacher'], ['demo-teacher', 'owner']].map(([u, n]) => u === user.uid ? `<b>${n}</b>` : `<button class="link" data-act="swap" data-u="${u}">${n}</button>`).join(' · ')}</p>` : ''}`;
   }
 
   const LOGO = '<img class="logo" src="img/logo.png" alt="Lantern Academy" width="461" height="640">';
@@ -348,6 +351,23 @@
       if (me.cid && !(board1(me.cid, id).sent || {})[me.id] && required(id).every(x => recs[x] || list.includes(x))) await DB.commit([{ merge: `boards/${me.cid}_${id}`, data: { cid: me.cid, lid: id, sent: { [me.id]: DB.now } } }]).catch(e => console.warn(e));
       toast(n + ' sent to your teacher.');
     } finally { draw(); }
+  }
+
+  // ---------- teacher: home ----------
+  function teacherHome() {
+    if (!isSuper() && !classes.length) return noClass();
+    const B = bundles(true), n = Object.keys(recs).length, top = B.slice(0, 3);
+    const said = n ? [`${plural(n, 'recording')} to listen to`, ''] : !classes.length ? ['Make your first class', 'Then add your students and release a lesson to them.'] : !students.length ? ['Add your students', 'Each one gets a username and password.'] : ['You’re all caught up', 'New recordings appear here as soon as a student sends them.'];
+    const go1 = n ? ['#/review', 'Start listening'] : !classes.length ? ['#/admin', 'Make a class'] : !students.length ? ['#/students', 'Add students'] : null;
+    const tile = c => {
+      const S = students.filter(s => s.cid === c.id).length, w = Object.values(recs).filter(r => r.cid === c.id).length, rel = L.map(l => l.id).filter(id => released(c.id).includes(id));
+      const soon = rel.filter(id => dueOf(c.id, id) && !isLate(c.id, id)).sort((a, b) => dueOf(c.id, a).localeCompare(dueOf(c.id, b)))[0], id = soon || rel[rel.length - 1], sent = id ? Object.keys(board1(c.id, id).sent || {}).length : 0;
+      return `<li class="panel"><h3><button class="link" data-act="seeClass" data-id="${c.id}">${esc(c.name)}</button></h3><p class="hint">${plural(S, 'student')}${w ? `, <b class="st wait">${w} to mark</b>` : ''}</p>
+        ${id ? `<a class="now-on" href="#/class/${c.id}/${id}"><small>${soon ? dueText(dueOf(c.id, id)) : 'Latest lesson'}</small><b>${num[id]}. ${name(byId[id])}</b><span class="prog"><i style="width:${S ? Math.min(100, sent / S * 100) : 0}%"></i></span><small>${sent} of ${S} submitted</small></a>` : `<p class="hint">No lessons released yet.</p><button class="btn soft" data-act="seeClass" data-id="${c.id}">Release a lesson</button>`}</li>`;
+    };
+    return `<div class="band">${ayah()}</div><section class="next home"><div><p>As-salāmu ʿalaykum, ${esc(me.name)}</p><h1>${said[0]}</h1>${said[1] ? `<p>${said[1]}</p>` : ''}${go1 ? `<a class="btn main" href="${go1[0]}">${go1[1]}</a>` : ''}</div>
+      ${top.length ? `<ol class="waiting">${top.map(b => `<li><a href="#/review/${b.k}"><b>${esc(stu(b.sid).name)}</b><span>${name(byId[b.lid])}</span><small>${plural(b.list.length, 'recording')}, ${ago(b.at)}</small></a></li>`).join('')}</ol>` : ''}</section>
+      ${classes.length ? `<h2>${isSuper() ? 'Classes' : classes.length > 1 ? 'My classes' : 'My class'}</h2><ul class="tiles">${classes.map(tile).join('')}</ul>` : ''}`;
   }
 
   // ---------- teacher: review ----------
@@ -618,7 +638,7 @@
     if (t.dataset.act === 'restore' && t.files[0]) { const f = t.files[0]; t.value = ''; busy(null, () => restore(f)); }
   });
   const forms = {
-    async login(f) { gateMsg = ''; let id = f.id.trim().toLowerCase(); try { if (!id.includes('@')) { const l = /^[a-z0-9]+$/.test(id) && await DB.get('logins/' + id); if (!l) throw new Error('user-not-found'); id = l.email; } await DB.signIn(id, f.pw); } catch (e) { gateMsg = why(e); const v = f.id; draw(); $('[name=id]').value = v; $('[name=pw]').focus(); } },
+    async login(f) { gateMsg = ''; homeFirst(); let id = f.id.trim().toLowerCase(); try { if (!id.includes('@')) { const l = /^[a-z0-9]+$/.test(id) && await DB.get('logins/' + id); if (!l) throw new Error('user-not-found'); id = l.email; } await DB.signIn(id, f.pw); } catch (e) { gateMsg = why(e); const v = f.id; draw(); $('[name=id]').value = v; $('[name=pw]').focus(); } },
     async setup(f) {
       settingUp = true;
       try { const uid = await DB.signUp(f.email.trim(), f.pw).catch(async e => { if (!/email-already/.test(e.code)) throw e; await DB.signIn(f.email.trim(), f.pw); return user.uid; });   // a second try after a failed one
